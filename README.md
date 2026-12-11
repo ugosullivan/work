@@ -10,6 +10,7 @@ Tracks shifts for each job: the rota you're given, what you actually worked, and
    - **Worked as scheduled** logs it from the lock screen.
    - **Adjust times**, or tapping the notification, opens the shift's log page to enter when you started and finished, and any break.
    - **Missed** and **Cancelled** are on the shift's menu.
+   - If you don't log it, a day after it ends it is logged as **worked as scheduled** automatically, so its hours and pay count in the totals. Mark it **Missed** or change its times if that's wrong.
 4. **Totals** (Totals page): scheduled vs worked hours, days, the difference, expected and gross pay, deductions and net pay, per job and in total, for this or last week or month, this year, or custom dates.
 5. **iPhone widget**: next shift, hours this week, net pay this month ([docs/WIDGET.md](docs/WIDGET.md)).
 
@@ -52,7 +53,7 @@ Use `scripts/env.sh <command>` on Linux/Mac and `scripts\env <command>` on Windo
 
 Log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`.
 
-The scheduler container runs `shifts:remind` every minute.
+The scheduler container runs `shifts:remind` every minute and `shifts:complete` every 10 minutes.
 
 ## Hub API
 

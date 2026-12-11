@@ -6,7 +6,7 @@
 - `services/php/Dockerfile` builds the `prod` target. It copies `app/` into the image, runs `composer install --no-dev` and publishes Filament's assets. No bind mounts are used.
 - Three containers run (the app one also creates or updates the admin user on start):
   - `app`: nginx + php-fpm on port 8080. On start it runs migrations and caches config, routes and views (`AUTORUN_ENABLED`).
-  - `scheduler`: `php artisan schedule:work`. It runs `shifts:remind` every minute, which sends the "Log your shift" notifications. If this container is down, no reminders go out.
+  - `scheduler`: `php artisan schedule:work`. It runs `shifts:remind` every minute, which sends the "Log your shift" notifications. It also runs `shifts:complete` every 10 minutes, which logs shifts still unlogged a day after they end as worked as scheduled. If this container is down, no reminders go out.
   - `db`: MySQL 8.4, stored in the `mysqldb` volume. On every start, `services/mysql/ensure-user.sh` creates or updates the app user and database from `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`.
 - Uploaded files and logs are stored in the `storage` volume.
 - `.env` is never committed. In Dokploy, the **Environment** tab becomes that file.

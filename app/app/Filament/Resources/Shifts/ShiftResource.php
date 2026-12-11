@@ -207,6 +207,18 @@ class ShiftResource extends Resource
                         ->action(fn (Collection $records) => $records
                             ->filter(fn (Shift $shift): bool => $shift->status === ShiftStatus::Draft)
                             ->each->markAs(ShiftStatus::Scheduled)),
+                    BulkAction::make('worked')
+                        ->label('Mark worked as scheduled')
+                        ->icon(Heroicon::OutlinedCheckCircle)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('Drafts and scheduled shifts that have started are logged as worked at their scheduled times. Others are left as they are.')
+                        ->action(function (Collection $records): void {
+                            $shifts = $records->filter(fn (Shift $shift): bool => in_array($shift->status, [ShiftStatus::Draft, ShiftStatus::Scheduled], true)
+                                && $shift->hasStarted());
+                            $shifts->each->markWorkedAsScheduled();
+                            Notification::make()->title("Logged {$shifts->count()} shift(s) as worked")->success()->send();
+                        }),
                     DeleteBulkAction::make(),
                 ]),
             ]);
