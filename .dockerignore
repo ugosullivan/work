@@ -1,0 +1,12 @@
+.git
+.env
+volumes/
+app/vendor
+app/node_modules
+app/.phpunit.cache
+app/bootstrap/cache/*.php
+app/storage/logs/*.log
+app/storage/framework/cache/data/*
+app/storage/framework/sessions/*
+app/storage/framework/testing/*
+app/storage/framework/views/*

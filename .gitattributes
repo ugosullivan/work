@@ -1,0 +1,4 @@
+* text=auto eol=lf
+
+# cmd.exe misreads labels in LF-only batch files.
+*.cmd text eol=crlf

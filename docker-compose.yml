@@ -1,0 +1,57 @@
+# Production-shaped base. This is the only file Dokploy runs.
+# Local development layers docker-compose.override.yml on top automatically.
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: services/php/Dockerfile
+    target: prod
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - storage:/var/www/html/storage
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  app:
+    <<: *app
+    environment:
+      # Migrate and cache config/routes/views on start (serversideup automations).
+      AUTORUN_ENABLED: "true"
+      AUTORUN_LARAVEL_STORAGE_LINK: "false"
+    expose:
+      - "8080"
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+    stop_signal: SIGTERM
+    healthcheck:
+      test: ["CMD", "healthcheck-schedule"]
+      start_period: 10s
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    # ensure-user.sh creates/updates the app user from the env on every start
+    # (MySQL alone only does it on the very first start; see the script).
+    entrypoint: ["sh", "/ensure-user.sh"]
+    environment:
+      DB_DATABASE: ${DB_DATABASE:?Set DB_DATABASE in the environment before deploying}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in the environment before deploying}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the environment before deploying}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysqldb:/var/lib/mysql
+      - ./services/mysql/ensure-user.sh:/ensure-user.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  mysqldb:
+  storage:

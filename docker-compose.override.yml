@@ -1,0 +1,26 @@
+# Local only. Docker loads this automatically; Dokploy ignores it.
+# The dev image gets its own name so it never collides with a prod build.
+
+services:
+  app:
+    image: work-dev
+    build:
+      target: dev
+    environment:
+      AUTORUN_ENABLED: "false"
+    ports:
+      - "8082:8080"
+    volumes: !override
+      - ./app:/var/www/html
+
+  scheduler:
+    image: work-dev
+    build:
+      target: dev
+    volumes: !override
+      - ./app:/var/www/html
+
+  db:
+    volumes: !override
+      - ./volumes/state/mysql:/var/lib/mysql
+      - ./services/mysql/ensure-user.sh:/ensure-user.sh:ro
