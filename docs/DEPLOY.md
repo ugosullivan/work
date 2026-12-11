@@ -4,7 +4,7 @@
 
 - Dokploy runs only `docker-compose.yml`. `docker-compose.override.yml` is for local development and is ignored.
 - `services/php/Dockerfile` builds the `prod` target. It copies `app/` into the image, runs `composer install --no-dev` and publishes Filament's assets. No bind mounts are used.
-- Three containers run:
+- Three containers run (the app one also creates or updates the admin user on start):
   - `app`: nginx + php-fpm on port 8080. On start it runs migrations and caches config, routes and views (`AUTORUN_ENABLED`).
   - `scheduler`: `php artisan schedule:work`. It runs `shifts:remind` every minute, which sends the "Log your shift" notifications. If this container is down, no reminders go out.
   - `db`: MySQL 8.4, stored in the `mysqldb` volume. On every start, `services/mysql/ensure-user.sh` creates or updates the app user and database from `DB_DATABASE`, `DB_USERNAME` and `DB_PASSWORD`.
@@ -38,7 +38,7 @@
    `HUB_API_TOKEN` and `WIDGET_API_TOKEN` must be different, so you can revoke one without the other.
 4. In the **Domains** tab, add your domain with service `app`, port `8080` and HTTPS on. Point the domain's DNS A record at the server.
 5. Click **Deploy**.
-6. Create the admin user. Do this once, and again whenever you change `ADMIN_PASSWORD`. Open a terminal on the `app` container and run:
+6. The admin user is created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` each time the `app` container starts (`services/php/admin-user.sh`), so changing the password only needs a redeploy. Look for `admin-user:` lines in the `app` logs. To run it by hand, open a terminal on the `app` container:
    ```sh
    cd /var/www/html && php artisan db:seed --force   # the terminal opens in /, not the app folder
    ```

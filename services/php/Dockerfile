@@ -5,6 +5,7 @@ FROM serversideup/php:8.3-fpm-nginx AS base
 USER root
 RUN install-php-extensions intl gd bcmath
 COPY --chmod=755 services/php/storage-dirs.sh /etc/entrypoint.d/40-storage-dirs.sh
+COPY --chmod=755 services/php/admin-user.sh /etc/entrypoint.d/60-admin-user.sh
 USER www-data
 
 FROM base AS dev
