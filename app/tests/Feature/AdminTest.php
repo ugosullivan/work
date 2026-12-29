@@ -116,6 +116,44 @@ class AdminTest extends TestCase
         $this->assertSame(600, $shift->fresh()->actual_minutes);
     }
 
+    public function test_mark_shifts_paid_and_unpaid(): void
+    {
+        $job = Job::create(['name' => 'Caprinos', 'hourly_rate' => 9]);
+        $first = $this->shift($job, '2026-12-08');
+        $second = $this->shift($job, '2026-12-09');
+        $upcoming = $this->shift($job, '2026-12-15');
+        $first->markWorkedAsScheduled();
+        $second->markWorkedAsScheduled();
+
+        Livewire::test(ManageShifts::class)
+            ->assertActionHidden(TestAction::make('paid')->table($upcoming))
+            ->callAction(TestAction::make('paid')->table($first));
+        $this->assertNotNull($first->fresh()->paid_at);
+
+        Livewire::test(ManageShifts::class)
+            ->set('activeTab', 'unpaid')
+            ->assertCanSeeTableRecords([$second])
+            ->assertCanNotSeeTableRecords([$first, $upcoming]);
+
+        Livewire::test(ManageShifts::class)
+            ->assertSee('paid 11 Dec')
+            ->callAction(TestAction::make('unpaid')->table($first));
+        $this->assertNull($first->fresh()->paid_at);
+
+        Livewire::test(ManageShifts::class)
+            ->selectTableRecords([$first->id, $second->id, $upcoming->id])
+            ->callAction(TestAction::make('paid')->table()->bulk());
+        $this->assertNotNull($first->fresh()->paid_at);
+        $this->assertNotNull($second->fresh()->paid_at);
+        $this->assertNull($upcoming->fresh()->paid_at);
+
+        // Changing the times keeps it paid; a shift that is no longer worked isn't paid.
+        $first->refresh()->logActual('17:00', '03:30');
+        $this->assertNotNull($first->fresh()->paid_at);
+        $first->markAs(ShiftStatus::Missed);
+        $this->assertNull($first->fresh()->paid_at);
+    }
+
     public function test_log_actual_times(): void
     {
         $shift = $this->shift(Job::create(['name' => 'Caprinos', 'hourly_rate' => 9]), '2026-12-10');

@@ -49,6 +49,7 @@ class Shift extends Model
             'scheduled_minutes' => 'integer',
             'actual_minutes' => 'integer',
             'reminded_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
     }
 
@@ -67,6 +68,11 @@ class Shift extends Model
                 ShiftStatus::Missed => 0,
                 default => null,
             };
+
+            // Only worked shifts can be paid.
+            if ($shift->status !== ShiftStatus::Worked) {
+                $shift->paid_at = null;
+            }
 
             // Moved shift: remind again after its new end.
             if ($shift->exists && $shift->isDirty(['starts_at', 'ends_at'])) {
@@ -90,6 +96,17 @@ class Shift extends Model
     public function scopeNeedsTimes(Builder $query): void
     {
         $query->where('status', ShiftStatus::Scheduled)->where('ends_at', '<=', now());
+    }
+
+    /** Worked shifts you haven't marked as paid. */
+    public function scopeUnpaid(Builder $query): void
+    {
+        $query->where('status', ShiftStatus::Worked)->whereNull('paid_at');
+    }
+
+    public function isUnpaid(): bool
+    {
+        return $this->status === ShiftStatus::Worked && $this->paid_at === null;
     }
 
     public function needsTimes(): bool
@@ -175,6 +192,11 @@ class Shift extends Model
             'actual_ends_at' => $actualEnd,
             'actual_break_minutes' => $breakMinutes,
         ])->save();
+    }
+
+    public function markPaid(bool $paid = true): void
+    {
+        $this->forceFill(['paid_at' => $paid ? now() : null])->save();
     }
 
     public function markAs(ShiftStatus $status): void

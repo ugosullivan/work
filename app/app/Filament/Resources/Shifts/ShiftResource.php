@@ -130,7 +130,12 @@ class ShiftResource extends Resource
                     }),
                 TextColumn::make('pay')
                     ->state(fn (Shift $record): string => Format::money($record->status === ShiftStatus::Worked ? $record->actualPay() : $record->scheduledPay()))
-                    ->description(fn (Shift $record): ?string => $record->status === ShiftStatus::Worked ? null : 'expected')
+                    ->description(fn (Shift $record): string => match (true) {
+                        $record->paid_at !== null => 'paid '.$record->paid_at->format('j M'),
+                        $record->isUnpaid() => 'unpaid',
+                        default => 'expected',
+                    })
+                    ->color(fn (Shift $record): ?string => $record->paid_at !== null ? 'success' : null)
                     ->toggleable(),
                 TextColumn::make('status')
                     ->badge()
@@ -172,7 +177,21 @@ class ShiftResource extends Resource
                     ->icon(Heroicon::OutlinedPencilSquare)
                     ->url(fn (Shift $record): string => static::getUrl('log', ['record' => $record]))
                     ->visible(fn (Shift $record): bool => in_array($record->status, [ShiftStatus::Scheduled, ShiftStatus::Worked], true) && $record->hasStarted()),
+                Action::make('paid')
+                    ->label('Mark paid')
+                    ->icon(Heroicon::OutlinedBanknotes)
+                    ->color('success')
+                    ->visible(fn (Shift $record): bool => $record->isUnpaid())
+                    ->action(function (Shift $record): void {
+                        $record->markPaid();
+                        Notification::make()->title('Marked as paid')->success()->send();
+                    }),
                 ActionGroup::make([
+                    Action::make('unpaid')
+                        ->label('Mark unpaid')
+                        ->icon(Heroicon::OutlinedBanknotes)
+                        ->visible(fn (Shift $record): bool => $record->paid_at !== null)
+                        ->action(fn (Shift $record) => $record->markPaid(false)),
                     Action::make('missed')
                         ->label('Missed')
                         ->icon(Heroicon::OutlinedXCircle)
@@ -218,6 +237,17 @@ class ShiftResource extends Resource
                                 && $shift->hasStarted());
                             $shifts->each->markWorkedAsScheduled();
                             Notification::make()->title("Logged {$shifts->count()} shift(s) as worked")->success()->send();
+                        }),
+                    BulkAction::make('paid')
+                        ->label('Mark paid')
+                        ->icon(Heroicon::OutlinedBanknotes)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalDescription('Worked shifts are marked as paid today. Others are left as they are.')
+                        ->action(function (Collection $records): void {
+                            $shifts = $records->filter(fn (Shift $shift): bool => $shift->isUnpaid());
+                            $shifts->each->markPaid();
+                            Notification::make()->title("Marked {$shifts->count()} shift(s) as paid")->success()->send();
                         }),
                     DeleteBulkAction::make(),
                 ]),

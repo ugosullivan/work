@@ -46,6 +46,8 @@ class ManageShifts extends ManageRecords
                 ->modifyQueryUsing(fn (Builder $query) => $query->needsTimes()),
             'upcoming' => Tab::make('Upcoming')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', ShiftStatus::Scheduled)->where('ends_at', '>', now())),
+            'unpaid' => Tab::make('Unpaid')
+                ->modifyQueryUsing(fn (Builder $query) => $query->unpaid()),
             'drafts' => Tab::make('Drafts')
                 ->badge($drafts ?: null)
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('status', ShiftStatus::Draft)),
