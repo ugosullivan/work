@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 
 class DatabaseSeeder extends Seeder
@@ -21,9 +22,15 @@ class DatabaseSeeder extends Seeder
             throw new RuntimeException('Set ADMIN_EMAIL and ADMIN_PASSWORD in the root .env first.');
         }
 
-        User::updateOrCreate(
-            ['email' => $email],
-            ['name' => 'Owner', 'password' => $password],
-        );
+        $user = User::firstOrNew(['email' => $email]);
+        $user->name = 'Owner';
+
+        // Hashing again gives a new hash, which signs out every session, so
+        // only do it when the password really changed.
+        if (! $user->exists || ! Hash::check($password, $user->password)) {
+            $user->password = $password;
+        }
+
+        $user->save();
     }
 }
